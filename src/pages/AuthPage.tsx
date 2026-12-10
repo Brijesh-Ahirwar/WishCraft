@@ -1,6 +1,7 @@
 import { ArrowRight, Mail } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { Navbar } from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 
@@ -25,6 +26,13 @@ export function AuthPage() {
 
   const formatAuthError = (err: unknown): string => {
     const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `The domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains (project: ${firebaseConfig.projectId}), or sign in with Email/Password below.`;
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+    }
     if (code === 'auth/operation-not-allowed') {
       return 'Email/Password sign-in is not yet enabled in the Firebase Console for this project. Use Google Sign-In below or enable Email/Password under Authentication > Sign-in method.';
     }
