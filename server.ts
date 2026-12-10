@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -104,7 +105,6 @@ function verifyPasswordScrypt(password: string, storedHash: string): Promise<boo
   });
 }
 
-const UPLOADS_ROOT = path.resolve(__dirname, 'uploads');
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
 const SAFE_MEDIA_FILENAME_REGEX = /^[a-zA-Z0-9_-]{1,128}\.(webp|jpg|png|gif)$/;
 const SERVER_STORAGE_PATH_REGEX =
@@ -147,12 +147,27 @@ function detectImageFormat(buf: Buffer): { ext: 'webp' | 'jpg' | 'png' | 'gif'; 
   return null;
 }
 
+let uploadsRoot = path.resolve(__dirname, 'uploads');
+
 function isConfinedUploadPath(resolvedPath: string): boolean {
-  return resolvedPath.startsWith(UPLOADS_ROOT + path.sep);
+  return resolvedPath.startsWith(uploadsRoot + path.sep);
+}
+
+async function resolveWritableUploadsRoot(): Promise<string> {
+  const preferred = path.resolve(__dirname, 'uploads');
+  try {
+    await fs.promises.mkdir(preferred, { recursive: true });
+    await fs.promises.access(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const fallback = path.resolve(os.tmpdir(), 'wishcraft-uploads');
+    await fs.promises.mkdir(fallback, { recursive: true });
+    return fallback;
+  }
 }
 
 async function startServer() {
-  await fs.promises.mkdir(UPLOADS_ROOT, { recursive: true });
+  uploadsRoot = await resolveWritableUploadsRoot();
 
   const app = express();
   app.set('trust proxy', 1);
@@ -218,7 +233,7 @@ async function startServer() {
 
       const photoId = crypto.randomUUID();
       const fileName = `${photoId}.${detected.ext}`;
-      const targetDir = path.resolve(UPLOADS_ROOT, 'cards', decoded.uid, cardId);
+      const targetDir = path.resolve(uploadsRoot, 'cards', decoded.uid, cardId);
       const targetFile = path.resolve(targetDir, fileName);
 
       if (!isConfinedUploadPath(targetFile)) {
@@ -252,7 +267,7 @@ async function startServer() {
       return;
     }
 
-    const filePath = path.resolve(UPLOADS_ROOT, 'cards', ownerUid, cardId, fileName);
+    const filePath = path.resolve(uploadsRoot, 'cards', ownerUid, cardId, fileName);
     if (!isConfinedUploadPath(filePath)) {
       res.status(403).json({ error: 'Forbidden media path.' });
       return;
@@ -298,7 +313,7 @@ async function startServer() {
       return;
     }
 
-    const targetFile = path.resolve(UPLOADS_ROOT, 'cards', ownerUid, cardId, fileName);
+    const targetFile = path.resolve(uploadsRoot, 'cards', ownerUid, cardId, fileName);
     if (!isConfinedUploadPath(targetFile)) {
       res.status(403).json({ error: 'Invalid media path.' });
       return;
@@ -382,6 +397,11 @@ async function startServer() {
       email: decoded.email,
       verifiedAt: new Date().toISOString(),
     });
+  });
+
+  // Unknown API routes return JSON 404 before SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   // Global API error handler

@@ -271,7 +271,7 @@ export function WizardPage() {
           slug: draft.slug || generateSlug(draft.recipientName),
           published: publishNow,
         },
-        editId,
+        publishedCard?.id || editId,
       );
       setPublishedCard(saved);
     } catch (err) {
@@ -988,6 +988,25 @@ export function WizardPage() {
                         ? 'Anyone with this link can now experience all seven interactive scenes.'
                         : 'Your draft is private. You can publish it anytime from your dashboard.'}
                     </p>
+
+                    {!publishedCard.published && (
+                      <div className="flex flex-wrap gap-3 pt-2">
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void handlePersist(true)}
+                          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#EC4899] text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60"
+                        >
+                          {saving ? 'Publishing...' : 'Publish Live Now'}
+                        </button>
+                        <Link
+                          to="/dashboard"
+                          className="px-5 py-2.5 rounded-xl border border-white/15 text-sm font-medium text-slate-200 hover:bg-white/5"
+                        >
+                          Go to Dashboard
+                        </Link>
+                      </div>
+                    )}
 
                     {publishedCard.published && (
                       <>
