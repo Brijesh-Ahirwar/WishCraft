@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated creator account profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "profileImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "status", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted server/admin role marker document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "BirthdayCard": {
+      "title": "BirthdayCard",
+      "description": "Interactive personalised birthday surprise website record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "relationship": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "birthdayDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "introText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["classic", "romantic", "bff", "galaxy", "cute"]
+        },
+        "wishes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "letter": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "memoriesText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "photos": {
+          "type": "array",
+          "description": "Bounded array of uploaded photo metadata (max 15)."
+        },
+        "musicId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "customization": {
+          "type": "object",
+          "description": "Visual and countdown preferences."
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "hasPassword": {
+          "type": "boolean"
+        },
+        "passwordHash": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "slug",
+        "recipientName",
+        "senderName",
+        "relationship",
+        "birthdayDate",
+        "introText",
+        "themeId",
+        "wishes",
+        "letter",
+        "memoriesText",
+        "photos",
+        "musicId",
+        "customization",
+        "published",
+        "hasPassword",
+        "passwordHash",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable activity audit log for admin monitoring.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "card_created",
+            "card_updated",
+            "card_published",
+            "card_unpublished",
+            "card_deleted",
+            "user_registered",
+            "user_status_changed"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "actorUid", "actorEmail", "action", "targetId", "targetLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Creator account profiles, isolated to owner and admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role grants keyed by UID."
+    },
+    "/birthdayCards/{cardId}": {
+      "schema": { "$ref": "#/entities/BirthdayCard" },
+      "description": "Personalised birthday surprise experiences. Published cards are publicly readable; drafts are private to owner and admins."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Append-only audit trail readable by admins."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "WishCraft",
+  "description": "Create personalised interactive birthday surprise websites with animated scenes, memories, music, QR sharing, and custom themes.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
