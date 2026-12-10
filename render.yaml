@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: wishcraft
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_EMAIL
+        value: brijbaba05@gmail.com
+      - key: APP_URL
+        sync: false

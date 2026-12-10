@@ -17,6 +17,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'brijbaba05@gmail.com').toLowerCase();
 
 function loadFirebaseProjectId(): string | null {
+  const envProjectId = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (envProjectId) return envProjectId;
   try {
     const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
     if (!fs.existsSync(cfgPath)) return null;
@@ -42,11 +44,21 @@ interface RateLimitBucket {
 
 const rateBuckets = new Map<string, RateLimitBucket>();
 
+function pruneExpiredRateBuckets(now: number): void {
+  if (rateBuckets.size < 500) return;
+  for (const [k, v] of rateBuckets.entries()) {
+    if (now > v.resetAt) {
+      rateBuckets.delete(k);
+    }
+  }
+}
+
 function createRateLimiter(maxRequests: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const key = `${req.path}:${ip}`;
     const now = Date.now();
+    pruneExpiredRateBuckets(now);
     const bucket = rateBuckets.get(key);
 
     if (!bucket || now > bucket.resetAt) {
@@ -154,22 +166,33 @@ function isConfinedUploadPath(resolvedPath: string): boolean {
 }
 
 async function resolveWritableUploadsRoot(): Promise<string> {
-  const preferred = path.resolve(__dirname, 'uploads');
-  try {
-    await fs.promises.mkdir(preferred, { recursive: true });
-    await fs.promises.access(preferred, fs.constants.W_OK);
-    return preferred;
-  } catch {
-    const fallback = path.resolve(os.tmpdir(), 'wishcraft-uploads');
-    await fs.promises.mkdir(fallback, { recursive: true });
-    return fallback;
+  const configuredDir = process.env.UPLOADS_DIR?.trim();
+  const candidates = [
+    ...(configuredDir ? [path.resolve(configuredDir)] : []),
+    path.resolve(__dirname, 'uploads'),
+    path.resolve(os.tmpdir(), 'wishcraft-uploads'),
+  ];
+
+  for (const dir of candidates) {
+    try {
+      await fs.promises.mkdir(dir, { recursive: true });
+      await fs.promises.access(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      // Try next writable directory candidate
+    }
   }
+
+  const fallback = path.resolve(os.tmpdir(), 'wishcraft-uploads');
+  await fs.promises.mkdir(fallback, { recursive: true });
+  return fallback;
 }
 
 async function startServer() {
   uploadsRoot = await resolveWritableUploadsRoot();
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '64kb' }));
 
@@ -423,9 +446,16 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    app.use(
+      express.static(distDir, {
+        index: false,
+        maxAge: '7d',
+      }),
+    );
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(indexHtmlPath);
     });
   }
 
